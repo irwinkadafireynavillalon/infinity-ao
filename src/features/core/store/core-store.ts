@@ -5,6 +5,7 @@ import { zustandStorage } from '@/lib/storage';
 import { MODULES, findModule } from '../modules';
 import { buildStages, route, stageActions } from '../router';
 import type { DeviceSnapshot } from '../types/device';
+import type { TerminalLine } from '../types/terminal';
 import type {
   AuditEvent,
   DiagnosticsReport,
@@ -13,6 +14,9 @@ import type {
   Message,
   OrchestratorResult,
 } from '../types/core';
+
+/** The console's scrollback is capped so a long session can never bloat persisted storage. */
+const MAX_TERMINAL_LINES = 400;
 
 const MAX_EVENTS = 200;
 
@@ -28,8 +32,15 @@ interface CoreState {
   celebrated: boolean;
   /** A command the terminal should run when it opens (set by the core's actions). */
   pendingCommand: string | null;
+  /** The terminal's session: its scrollback and the commands typed, so leaving the screen
+   *  (or the app) does not wipe the console. */
+  terminalLines: TerminalLine[];
+  terminalHistory: string[];
 
   send: (input: string, device: DeviceSnapshot) => void;
+  appendTerminalLines: (lines: TerminalLine[]) => void;
+  clearTerminalLines: () => void;
+  pushTerminalCommand: (command: string) => void;
   toggleModule: (id: string) => void;
   setModule: (id: string, active: boolean) => void;
   runDiagnostics: (device: DeviceSnapshot, celebrate: boolean) => void;
@@ -89,6 +100,15 @@ function seedMessages(): Message[] {
   ];
 }
 
+/** The console's opening lines, persisted like the rest of the session. */
+function seedTerminal(): TerminalLine[] {
+  return [
+    'Infinity AO · Terminal Universal Local',
+    'Intérprete del núcleo. Sesión en el dispositivo, sin shell externo.',
+    'Escribe «ayuda» para ver los comandos.',
+  ].map((text, index) => ({ id: `l-seed-${index}`, tone: 'dim' as const, text }));
+}
+
 export const useCoreStore = create<CoreState>()(
   persist(
     (set, get) => ({
@@ -98,6 +118,8 @@ export const useCoreStore = create<CoreState>()(
       report: null,
       celebrated: false,
       pendingCommand: null,
+      terminalLines: seedTerminal(),
+      terminalHistory: [],
 
       record: (level, source, title, detail, moduleId) =>
         set((state) => ({
@@ -394,6 +416,12 @@ export const useCoreStore = create<CoreState>()(
         get().record('warn', 'sistema', 'Registro purgado', 'La auditoría se vació manualmente');
       },
 
+      appendTerminalLines: (lines) =>
+        set((state) => ({ terminalLines: [...state.terminalLines, ...lines].slice(-MAX_TERMINAL_LINES) })),
+      clearTerminalLines: () => set({ terminalLines: [] }),
+      pushTerminalCommand: (command) =>
+        set((state) => ({ terminalHistory: [command, ...state.terminalHistory].slice(0, 40) })),
+
       queueCommand: (command) => set({ pendingCommand: command }),
       takeCommand: () => {
         const command = get().pendingCommand;
@@ -409,17 +437,32 @@ export const useCoreStore = create<CoreState>()(
           report: null,
           celebrated: false,
           pendingCommand: null,
+          terminalLines: seedTerminal(),
+          terminalHistory: [],
         }),
     }),
     {
       name: 'infinity-core',
       storage: createJSONStorage(() => zustandStorage),
+      // A session saved by an earlier build has no console fields; without a merge that
+      // fills them from the seed, the terminal would open to `undefined` and blank.
+      merge: (persisted, current) => {
+        const saved = (persisted ?? {}) as Partial<CoreState>;
+        return {
+          ...current,
+          ...saved,
+          terminalLines: saved.terminalLines ?? current.terminalLines,
+          terminalHistory: saved.terminalHistory ?? current.terminalHistory,
+        };
+      },
       partialize: (state) => ({
         enabled: state.enabled,
         messages: state.messages,
         events: state.events,
         report: state.report,
         celebrated: state.celebrated,
+        terminalLines: state.terminalLines,
+        terminalHistory: state.terminalHistory,
       }),
     },
   ),

@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import { useRef } from 'react';
 import { ActivityIndicator, FlatList, Text, TextInput, View } from 'react-native';
 
@@ -17,6 +18,7 @@ import type { Message } from '@/features/core/types/core';
  * the thumb. Not a greeting, not a stat grid.
  */
 export default function OrchestratorScreen() {
+  const router = useRouter();
   const brand = useBrand();
   const { device, messages, draft, setDraft, submit, busy, suggestions, activeCount, totalModules } =
     useOrchestratorScreen();
@@ -108,6 +110,12 @@ export default function OrchestratorScreen() {
 
       <View className="border-t border-border bg-background px-5 pb-safe-offset-24 pt-3 gap-2.5">
         <Card className="flex-row items-center gap-2 py-2">
+          <Pressable
+            onPress={() => router.push('/terminal')}
+            accessibilityLabel="Abrir terminal"
+            className="h-9 w-9 items-center justify-center rounded-full border border-border">
+            <Ionicons name="terminal-outline" size={16} color={brand.muted} />
+          </Pressable>
           <TextInput
             value={draft}
             onChangeText={setDraft}
