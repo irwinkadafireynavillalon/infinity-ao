@@ -9,6 +9,7 @@ import { SafeAreaListener } from 'react-native-safe-area-context';
 import { Uniwind } from 'uniwind';
 import { Newly } from '@newly/sdk-react-native';
 
+import { StatusBarScrim } from '@/components/status-bar-scrim';
 import { ThemeSwitchHost } from '@/components/theme-switch-host';
 import { hideExpoDeveloperUi } from '@/lib/dev-menu';
 import generatedAnalytics from '@/lib/newly-analytics.json';
@@ -80,6 +81,7 @@ export default function RootLayout() {
               }}>
               <ThemeSwitchHost>
                 <Stack screenOptions={{ headerShown: false }} />
+                <StatusBarScrim />
               </ThemeSwitchHost>
             </SafeAreaListener>
           </ThemeProvider>

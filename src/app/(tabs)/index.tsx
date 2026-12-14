@@ -63,7 +63,7 @@ export default function OrchestratorScreen() {
         keyExtractor={(item) => item.id}
         renderItem={renderMessage}
         className="flex-1"
-        contentContainerClassName="px-5 pt-safe-offset-2 pb-safe-offset-6 gap-5"
+        contentContainerClassName="px-5 pt-safe-offset-2 pb-safe-offset-8 gap-5"
         keyboardShouldPersistTaps="handled"
         onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
         ListHeaderComponent={
