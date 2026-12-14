@@ -1,11 +1,12 @@
 import '@/global.css';
 
 import Constants from 'expo-constants';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { HeroUINativeProvider } from 'heroui-native';
-import { useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
+import { SafeAreaListener } from 'react-native-safe-area-context';
+import { Uniwind } from 'uniwind';
 import { Newly } from '@newly/sdk-react-native';
 
 import { ThemeSwitchHost } from '@/components/theme-switch-host';
@@ -50,6 +51,10 @@ const newlyAnalyticsSampling = typeof analytics.sampling === 'number' ? analytic
 
 hideExpoDeveloperUi();
 
+// The instrument has ONE identity — obsidian and gold, per the master document. The phone's
+// light mode is not a second product, so the app opts into its own theme before first paint.
+Uniwind.setTheme('dark');
+
 if (analytics.enabled !== false && newlyIngestKey && newlyApiUrl) {
   Newly.init({
     ingestKey: newlyIngestKey,
@@ -64,15 +69,19 @@ if (analytics.enabled !== false && newlyIngestKey && newlyApiUrl) {
  * the tab group is one route in it, and every pushed screen draws its own back control.
  */
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <KeyboardProvider>
         <HeroUINativeProvider>
-          <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-            <ThemeSwitchHost>
-              <Stack screenOptions={{ headerShown: false }} />
-            </ThemeSwitchHost>
+          <ThemeProvider value={DarkTheme}>
+            <SafeAreaListener
+              onChange={({ insets }) => {
+                Uniwind.updateInsets(insets);
+              }}>
+              <ThemeSwitchHost>
+                <Stack screenOptions={{ headerShown: false }} />
+              </ThemeSwitchHost>
+            </SafeAreaListener>
           </ThemeProvider>
         </HeroUINativeProvider>
       </KeyboardProvider>

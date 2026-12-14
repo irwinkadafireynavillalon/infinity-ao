@@ -124,7 +124,7 @@ export const useCoreStore = create<CoreState>()(
 
         switch (intent.kind) {
           case 'status': {
-            const active = Object.values(get().enabled).filter(Boolean).length;
+            const active = MODULES.filter((mod) => get().enabled[mod.id]).length;
             const total = MODULES.length;
             result = {
               engine: 'Núcleo local',
@@ -372,7 +372,7 @@ export const useCoreStore = create<CoreState>()(
         const report: DiagnosticsReport = {
           at: Date.now(),
           modulesChecked: MODULES.length,
-          modulesActive: Object.values(enabled).filter(Boolean).length,
+          modulesActive: MODULES.filter((mod) => enabled[mod.id]).length,
           findings,
         };
 

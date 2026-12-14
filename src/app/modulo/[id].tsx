@@ -97,7 +97,7 @@ export default function ModuleDetailScreen() {
           </Text>
           <View className="flex-row items-center gap-2">
             <Text className="text-2xs uppercase tracking-widest" style={{ color: active ? brand.success : brand.muted }}>
-              {active ? 'activo' : 'inactivo'}
+              {active ? 'activo' : 'apagado'}
             </Text>
             <Switch
               isSelected={active}

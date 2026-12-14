@@ -1,8 +1,8 @@
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
 import { useThemeColor } from 'heroui-native';
-import { useColorScheme } from 'react-native';
+import { useUniwind } from 'uniwind';
 
-import { Colors } from '@/constants/theme';
+import { brandFor } from '@/constants/theme';
 
 /**
  * The instrument's three sections. The selected tint tracks the brand ACCENT token (gold,
@@ -16,12 +16,13 @@ import { Colors } from '@/constants/theme';
  * gets padded twice.
  */
 export default function AppTabs() {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'unspecified' ? 'light' : scheme];
+  const { theme } = useUniwind();
   const accent = useThemeColor('accent');
 
+  // The bar's own surface is a native prop, so it takes the real background value of the
+  // ACTIVE theme (the instrument's obsidian), not the phone's preference.
   return (
-    <NativeTabs backgroundColor={colors.background} tintColor={accent}>
+    <NativeTabs backgroundColor={brandFor(theme).background} tintColor={accent}>
       <NativeTabs.Trigger name="index" disableAutomaticContentInsets>
         <NativeTabs.Trigger.Label>Orquestador</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="infinity" md="all_inclusive" />

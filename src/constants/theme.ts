@@ -82,7 +82,9 @@ export const Brand = {
   },
 } as const;
 
-export function brandFor(scheme: 'light' | 'dark' | 'unspecified' | null | undefined) {
+/** Native-prop values for the ACTIVE theme. Only an exact `light` uses the daylight palette —
+ *  this app's identity is the dark instrument, so anything else resolves to it. */
+export function brandFor(scheme: string | null | undefined) {
   return Brand[scheme === 'light' ? 'light' : 'dark'];
 }
 

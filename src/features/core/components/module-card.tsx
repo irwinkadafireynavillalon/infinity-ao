@@ -22,7 +22,9 @@ export function ModuleCard({ module, active }: ModuleCardProps) {
   const brand = useBrand();
   const router = useRouter();
 
-  const stateLabel = active ? 'activo' : 'inactivo';
+  // "apagado", not "inactivo": the latter contains the word "activo", so at 10 pt in a grid
+  // the two states read identically and the card contradicts the header count.
+  const stateLabel = active ? 'activo' : 'apagado';
   const stateColor = active ? brand.success : brand.muted;
   const glyphColor = module.violet ? brand.violet : active ? brand.accent : brand.muted;
 
