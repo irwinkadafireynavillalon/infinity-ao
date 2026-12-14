@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRef } from 'react';
 import { ActivityIndicator, FlatList, Text, TextInput, View } from 'react-native';
 
+import { BottomFade } from '@/components/bottom-fade';
 import { Card } from '@/components/card';
 import { Pressable, pressHaptic } from '@/components/pressable';
 import { InstrumentHeader } from '@/features/core/components/instrument-header';
@@ -57,13 +58,14 @@ export default function OrchestratorScreen() {
 
   return (
     <View className="flex-1 bg-background">
+      <View className="flex-1">
       <FlatList
         ref={listRef}
         data={messages}
         keyExtractor={(item) => item.id}
         renderItem={renderMessage}
         className="flex-1"
-        contentContainerClassName="px-5 pt-safe-offset-2 pb-safe-offset-8 gap-5"
+        contentContainerClassName="px-5 pt-safe-offset-2 pb-safe-offset-6 gap-5"
         keyboardShouldPersistTaps="handled"
         onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
         ListHeaderComponent={
@@ -101,6 +103,8 @@ export default function OrchestratorScreen() {
           </View>
         }
       />
+        <BottomFade />
+      </View>
 
       <View className="border-t border-border bg-background px-5 pb-safe-offset-24 pt-3 gap-2.5">
         <Card className="flex-row items-center gap-2 py-2">
