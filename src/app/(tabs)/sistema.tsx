@@ -6,10 +6,12 @@ import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withTiming } from '
 import { Presets } from 'react-native-pulsar';
 
 import { Card } from '@/components/card';
+import { ListRow } from '@/components/list-row';
 import { Pressable, pressHaptic } from '@/components/pressable';
 import { Section } from '@/components/section';
 import { InstrumentHeader } from '@/features/core/components/instrument-header';
 import { MODULES } from '@/features/core/modules';
+import { PERMISSIONS } from '@/features/core/permissions';
 import { useBrand } from '@/features/core/hooks/use-brand';
 import { useDevice } from '@/features/core/hooks/use-device';
 import { useCoreStore } from '@/features/core/store/core-store';
@@ -122,6 +124,21 @@ export default function SystemScreen() {
             </View>
           ))}
         </View>
+      </Section>
+
+      <Section title="Permisos Android">
+        <Card list>
+          <ListRow
+            title="Centro de auditoría de permisos"
+            subtitle={`${PERMISSIONS.filter((entry) => entry.state === 'declarada').length} declarados de ${PERMISSIONS.length} revisados`}
+            onPress={() => router.push('/permisos')}
+            left={
+              <View className="h-9 w-9 items-center justify-center rounded-xl border border-border bg-surface">
+                <Ionicons name="key-outline" size={17} color={brand.accent} />
+              </View>
+            }
+          />
+        </Card>
       </Section>
 
       <Section title="Diagnóstico">

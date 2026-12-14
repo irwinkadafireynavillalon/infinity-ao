@@ -32,6 +32,9 @@ interface CoreState {
   celebrated: boolean;
   /** A command the terminal should run when it opens (set by the core's actions). */
   pendingCommand: string | null;
+  /** False until the boot plate has been entered once; the app opens on it until then. */
+  booted: boolean;
+  enterCore: () => void;
   /** The terminal's session: its scrollback and the commands typed, so leaving the screen
    *  (or the app) does not wipe the console. */
   terminalLines: TerminalLine[];
@@ -118,8 +121,11 @@ export const useCoreStore = create<CoreState>()(
       report: null,
       celebrated: false,
       pendingCommand: null,
+      booted: false,
       terminalLines: seedTerminal(),
       terminalHistory: [],
+
+      enterCore: () => set({ booted: true }),
 
       record: (level, source, title, detail, moduleId) =>
         set((state) => ({
@@ -437,6 +443,7 @@ export const useCoreStore = create<CoreState>()(
           report: null,
           celebrated: false,
           pendingCommand: null,
+          booted: false,
           terminalLines: seedTerminal(),
           terminalHistory: [],
         }),
@@ -453,6 +460,7 @@ export const useCoreStore = create<CoreState>()(
           ...saved,
           terminalLines: saved.terminalLines ?? current.terminalLines,
           terminalHistory: saved.terminalHistory ?? current.terminalHistory,
+          booted: saved.booted ?? current.booted,
         };
       },
       partialize: (state) => ({
@@ -461,6 +469,7 @@ export const useCoreStore = create<CoreState>()(
         events: state.events,
         report: state.report,
         celebrated: state.celebrated,
+        booted: state.booted,
         terminalLines: state.terminalLines,
         terminalHistory: state.terminalHistory,
       }),

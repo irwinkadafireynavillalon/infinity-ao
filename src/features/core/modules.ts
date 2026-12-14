@@ -7,6 +7,8 @@ import type { Module } from './types/core';
  * del estado): a module whose runtime is not in this build says so, and offers the recovery
  * path instead of pretending. What this build genuinely implements is marked `ok` and backed
  * by a real handler in the store; everything else is `runtime`, `missing` or `offline`.
+ *
+ * `subInterfaces` is the document's own minimum inventory (§7.1.3), verbatim and in its order.
  */
 export const MODULES: Module[] = [
   {
@@ -26,6 +28,14 @@ export const MODULES: Module[] = [
       'Analiza la intención y elige el motor adecuado',
       'Ejecuta operaciones reales sobre el estado del dispositivo',
       'Adjunta la traza de enrutamiento a cada resultado',
+    ],
+    subInterfaces: [
+      'Conversación principal',
+      'Selector y estado de modelo y proveedor',
+      'Adjuntos y contexto',
+      'Historial y búsqueda',
+      'Memoria y referencias',
+      'Detalles de tarea, fuentes y resultados',
     ],
     primaryAction: { label: 'Abrir el orquestador', kind: 'chat' },
   },
@@ -47,6 +57,14 @@ export const MODULES: Module[] = [
       'Metadatos de paquete (versión, permisos, tamaño)',
       'Previsualización de estructura de proyecto',
     ],
+    subInterfaces: [
+      'Panel de proyectos',
+      'Editor y espacio de trabajo',
+      'Biblioteca de recursos',
+      'Motores y modelos',
+      'Vista previa y exportación',
+      'Historial y versiones',
+    ],
     primaryAction: { label: 'Ver catálogo de Studio', kind: 'catalog' },
   },
   {
@@ -66,6 +84,13 @@ export const MODULES: Module[] = [
       'Consultar dependencias de cada herramienta',
       'Distinguir instalada / descargable / no compatible',
       'Registrar la ejecución en auditoría',
+    ],
+    subInterfaces: [
+      'Catálogo de herramientas',
+      'Detalle de herramienta',
+      'Ejecución guiada',
+      'Dependencias e instalación',
+      'Historial de ejecuciones',
     ],
     primaryAction: { label: 'Revisar herramientas', kind: 'catalog' },
   },
@@ -87,6 +112,13 @@ export const MODULES: Module[] = [
       'Estado de conectividad en vivo',
       'Diagnóstico completo de los módulos',
     ],
+    subInterfaces: [
+      'Panel de estado',
+      'Recursos CPU, RAM, GPU y almacenamiento',
+      'Permisos Android',
+      'Servicios y tareas en segundo plano',
+      'Diagnóstico y registros',
+    ],
     primaryAction: { label: 'Ejecutar diagnóstico', kind: 'diagnostics' },
   },
   {
@@ -106,6 +138,14 @@ export const MODULES: Module[] = [
       'Inventario del espacio propio de la app',
       'Metadatos de tamaño y uso',
       'Clasificación por categoría',
+    ],
+    subInterfaces: [
+      'Explorador y ubicaciones',
+      'Vista previa',
+      'Detalles y metadatos',
+      'Operaciones y selección múltiple',
+      'Compartir y exportar',
+      'Papelera y recuperación, si está implementada',
     ],
     primaryAction: { label: 'Ver espacio y recursos', kind: 'resource' },
   },
@@ -127,6 +167,13 @@ export const MODULES: Module[] = [
       'Registrar la apertura en auditoría',
       'Declarar el estado de red antes de intentar',
     ],
+    subInterfaces: [
+      'Pestañas',
+      'Vista web',
+      'Descargas',
+      'Privacidad y permisos del sitio',
+      'Historial y favoritos',
+    ],
     primaryAction: { label: 'Ver estado del módulo', kind: 'status' },
   },
   {
@@ -146,6 +193,15 @@ export const MODULES: Module[] = [
       'Ejecutar comandos del núcleo',
       'Activar o desactivar módulos desde consola',
       'Historial de sesión con salida real',
+    ],
+    subInterfaces: [
+      'Sesiones',
+      'Consola',
+      'Perfiles y entornos',
+      'Paquetes y dependencias',
+      'Procesos y trabajos',
+      'Archivos de terminal',
+      'Historial y registros',
     ],
     primaryAction: { label: 'Abrir terminal', kind: 'terminal' },
   },
@@ -167,6 +223,13 @@ export const MODULES: Module[] = [
       'Mostrar autorización y estado real',
       'Rechazar la ejecución sin conector',
     ],
+    subInterfaces: [
+      'Catálogo',
+      'Detalle de Skill y MCP',
+      'Conexiones y autorización',
+      'Ejecuciones',
+      'Permisos, estado y registros',
+    ],
     primaryAction: { label: 'Ver catálogo de skills', kind: 'catalog' },
   },
   {
@@ -186,6 +249,14 @@ export const MODULES: Module[] = [
       'Auditar operaciones por nivel',
       'Rastrear el origen de cada acción',
       'Conservar la evidencia localmente',
+    ],
+    subInterfaces: [
+      'Panel de protección',
+      'Alertas',
+      'Auditoría de permisos',
+      'Privacidad y red',
+      'Reglas y excepciones',
+      'Eventos y evidencias',
     ],
     primaryAction: { label: 'Abrir auditoría', kind: 'audit' },
   },
@@ -208,6 +279,14 @@ export const MODULES: Module[] = [
       'Estados de captura y exportación',
       'Declarar la ausencia de motor generativo',
     ],
+    subInterfaces: [
+      'Biblioteca',
+      'Captura y entrada',
+      'Editor',
+      'Generación y procesamiento',
+      'Reproductor y vista previa',
+      'Exportación y cola de trabajos',
+    ],
     primaryAction: { label: 'Ver biblioteca', kind: 'resource' },
   },
   {
@@ -227,6 +306,13 @@ export const MODULES: Module[] = [
       'Listar repositorios oficiales',
       'Estado de instalación y actualización',
       'Verificar integridad del catálogo',
+    ],
+    subInterfaces: [
+      'Inicio',
+      'Catálogo de servicios',
+      'Conexiones y cuentas',
+      'Estado de integraciones',
+      'Ayuda y documentación',
     ],
     primaryAction: { label: 'Abrir catálogo', kind: 'catalog' },
   },
@@ -248,6 +334,13 @@ export const MODULES: Module[] = [
       'Consultar el historial de disparos',
       'Declarar qué reglas no pueden ejecutarse aún',
     ],
+    subInterfaces: [
+      'Panel de automatizaciones',
+      'Editor de flujo y reglas',
+      'Programaciones',
+      'Ejecuciones e historial',
+      'Permisos y notificaciones',
+    ],
     primaryAction: { label: 'Ver reglas', kind: 'events' },
   },
   {
@@ -268,6 +361,20 @@ export const MODULES: Module[] = [
       'Invocar Alpha Ω desde el orquestador',
       'Mostrar su estado de instalación real',
       'Mantener separadas las dos identidades',
+    ],
+    subInterfaces: [
+      'Panel Alpha',
+      'Super Terminal',
+      'NetHunter, KeX y Kali Runtime',
+      'AR64 repositorios',
+      'AI-NEX, sujeto a aprobación',
+      'SENTINELA',
+      'Centro de amenazas',
+      'Centro de permisos',
+      'Privacidad de red',
+      'Forense ROM',
+      'Acelerador IA',
+      'Ajustes de suite',
     ],
     primaryAction: { label: 'Ver estado de Alpha Ω', kind: 'status' },
   },

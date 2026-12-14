@@ -25,6 +25,8 @@ export interface Module {
   violet?: boolean;
   requirements: Requirement[];
   capabilities: string[];
+  /** The document's minimum interface inventory for the module (§7.1.3), in its order. */
+  subInterfaces: string[];
   /** The one implemented operation offered on the detail screen. */
   primaryAction: {
     label: string;

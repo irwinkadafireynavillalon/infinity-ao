@@ -11,6 +11,8 @@ import { Newly } from '@newly/sdk-react-native';
 
 import { StatusBarScrim } from '@/components/status-bar-scrim';
 import { ThemeSwitchHost } from '@/components/theme-switch-host';
+import { BootScreen } from '@/features/core/components/boot-screen';
+import { useCoreStore } from '@/features/core/store/core-store';
 import { hideExpoDeveloperUi } from '@/lib/dev-menu';
 import generatedAnalytics from '@/lib/newly-analytics.json';
 
@@ -68,8 +70,14 @@ if (analytics.enabled !== false && newlyIngestKey && newlyApiUrl) {
  * The shell. The app has a native tab bar (three sections) AND pushed screens (module detail,
  * terminal), and native tabs have no stack of their own — so the root is a headerless Stack:
  * the tab group is one route in it, and every pushed screen draws its own back control.
+ *
+ * Until the boot plate has been entered once, the stack is not mounted at all: the plate needs
+ * the whole screen, and a JS overlay cannot cover the native tab bar underneath it. The flag is
+ * persisted, so this happens once per install.
  */
 export default function RootLayout() {
+  const booted = useCoreStore((state) => state.booted);
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <KeyboardProvider>
@@ -80,7 +88,7 @@ export default function RootLayout() {
                 Uniwind.updateInsets(insets);
               }}>
               <ThemeSwitchHost>
-                <Stack screenOptions={{ headerShown: false }} />
+                {booted ? <Stack screenOptions={{ headerShown: false }} /> : <BootScreen />}
                 <StatusBarScrim />
               </ThemeSwitchHost>
             </SafeAreaListener>

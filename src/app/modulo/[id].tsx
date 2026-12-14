@@ -138,6 +138,23 @@ export default function ModuleDetailScreen() {
         </View>
       </Section>
 
+      <Section title="Interfaces del módulo">
+        <View className="gap-2">
+          <Text className="px-1 text-xs leading-4 text-muted">
+            Inventario mínimo que el documento maestro exige para este módulo, en su orden.
+          </Text>
+          <View className="flex-row flex-wrap gap-2">
+            {module.subInterfaces.map((sub) => (
+              <View
+                key={sub}
+                className="rounded-full border border-border bg-surface px-3 py-1.5">
+                <Text className="text-xs text-foreground">{sub}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+      </Section>
+
       <Section title="Requisitos">
         <View className="overflow-hidden rounded-2xl border border-border bg-surface">
           {module.requirements.map((req, index) => {
