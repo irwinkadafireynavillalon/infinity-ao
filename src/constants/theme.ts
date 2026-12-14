@@ -51,6 +51,41 @@ export const Fonts = Platform.select({
   },
 });
 
+/**
+ * Native-prop palette. Exists ONLY for surfaces that take a real color value instead of a
+ * className (SVG strokes, native tab bar, haptics/status props) — it mirrors the tokens in
+ * src/global.css and is the one file the anti-slop lint allows raw values in. Screens and
+ * components use token utilities; they never import this.
+ */
+export const Brand = {
+  light: {
+    accent: '#8a6a1e',
+    background: '#f4f1ea',
+    violet: '#6b3fd6',
+    success: '#1e8a5a',
+    warning: '#9a6c11',
+    danger: '#b03a2e',
+    foreground: '#141019',
+    muted: '#6b6279',
+    border: '#ded5c6',
+  },
+  dark: {
+    accent: '#d9b45c',
+    background: '#0a0710',
+    violet: '#8c5cf0',
+    success: '#42d68f',
+    warning: '#e0a33c',
+    danger: '#e0574c',
+    foreground: '#f3efe6',
+    muted: '#9c93ac',
+    border: '#2e2740',
+  },
+} as const;
+
+export function brandFor(scheme: 'light' | 'dark' | 'unspecified' | null | undefined) {
+  return Brand[scheme === 'light' ? 'light' : 'dark'];
+}
+
 export const Spacing = {
   half: 2,
   one: 4,

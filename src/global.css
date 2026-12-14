@@ -28,12 +28,67 @@
 @layer theme {
   :root {
     @variant light {
-      --accent: oklch(0.66 0.26 325);
-      --accent-foreground: oklch(0.99 0 0);
+      /* "Sala de control a mediodía": hueso frío, paneles blancos, bronce en vez de oro
+       * (el oro se oscurece en claro para conservar el contraste). */
+      --background: #f4f1ea;
+      --foreground: #141019;
+      --muted: #6b6279;
+
+      --surface: #ffffff;
+      --surface-secondary: #ede8de;
+      --surface-tertiary: #e4ddcf;
+
+      --accent: #8a6a1e;
+      --accent-foreground: #fffdf6;
+
+      --border: #ded5c6;
+      --separator: #e7e0d3;
+
+      --success: #1e8a5a;
+      --success-foreground: #ffffff;
+      --warning: #9a6c11;
+      --warning-foreground: #fffdf6;
+      --danger: #b03a2e;
+      --danger-foreground: #ffffff;
+
+      --violet: #6b3fd6;
+
+      --default: #e9e3d7;
+      --default-foreground: #141019;
+      --field-background: #ffffff;
+      --field-foreground: #141019;
+      --field-placeholder: #8a8195;
     }
     @variant dark {
-      --accent: oklch(0.72 0.22 325);
-      --accent-foreground: oklch(0.16 0 0);
+      /* El instrumento: obsidiana, grafito, oro. */
+      --background: #0a0710;
+      --foreground: #f3efe6;
+      --muted: #9c93ac;
+
+      --surface: #171320;
+      --surface-secondary: #221c2e;
+      --surface-tertiary: #2a2338;
+
+      --accent: #d9b45c;
+      --accent-foreground: #12100a;
+
+      --border: #2e2740;
+      --separator: #241e31;
+
+      --success: #42d68f;
+      --success-foreground: #06120c;
+      --warning: #e0a33c;
+      --warning-foreground: #161006;
+      --danger: #e0574c;
+      --danger-foreground: #ffffff;
+
+      --violet: #8c5cf0;
+
+      --default: #241e31;
+      --default-foreground: #f3efe6;
+      --field-background: #141020;
+      --field-foreground: #f3efe6;
+      --field-placeholder: #8a8199;
     }
   }
 }
@@ -42,8 +97,18 @@
  * from this (HeroUI: --radius-2xl = --radius * 2, etc.). Larger = softer/cozier. */
 @theme {
   --radius: 0.75rem;
+  /* The instrument's data label size: plate lines, trace rows, telemetry keys. Below
+   * Tailwind's text-xs so a dense panel keeps its hierarchy without shrinking tap targets. */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1.35;
 }
 /* @newly:tokens:end */
+
+/* The Alpha Ω accent is a brand color of its own, not a state: it marks the sister app and
+ * anything that depends on her runtime. Registered as a utility so screens never inline it. */
+@theme inline static {
+  --color-violet: var(--violet);
+}
 
 /* Web-only display fonts (native uses the system font stack: SF Pro / Roboto). */
 :root {

@@ -1,7 +1,7 @@
 import '@/global.css';
 
 import Constants from 'expo-constants';
-import { DarkTheme, DefaultTheme, Slot, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { HeroUINativeProvider } from 'heroui-native';
 import { useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -23,8 +23,6 @@ type NewlyAnalyticsExtra = {
 // which ships empty. They are deliberately NOT in app.json `expo.extra`: everything under
 // `extra` is a native input, so a per-project value there gives the project its own
 // fingerprint and costs it a full native build instead of the shared pre-built shell.
-// Projects scaffolded before the move still carry the four keys in `extra`, so that stays
-// the fallback.
 const generated = generatedAnalytics as {
   ingestKey?: string;
   apiUrl?: string;
@@ -50,9 +48,6 @@ const newlyIngestKey = typeof analytics.ingestKey === 'string' ? analytics.inges
 const newlyApiUrl = typeof analytics.apiUrl === 'string' ? analytics.apiUrl : '';
 const newlyAnalyticsSampling = typeof analytics.sampling === 'number' ? analytics.sampling : undefined;
 
-// Expo's floating gear and developer menu belong to whoever is debugging Expo, not to
-// the person looking at their own app. See src/lib/dev-menu.ts for why this is JS and
-// not an app.json plugin option.
 hideExpoDeveloperUi();
 
 if (analytics.enabled !== false && newlyIngestKey && newlyApiUrl) {
@@ -63,16 +58,11 @@ if (analytics.enabled !== false && newlyIngestKey && newlyApiUrl) {
   });
 }
 
-// Color scheme is driven by app.json `userInterfaceStyle` (automatic / light / dark) —
-// set by the design system at lock time. Uniwind follows the system color scheme by
-// default (adaptive themes), so the HeroUI/Uniwind design tokens switch light/dark on
-// their own; we only mirror it into React Navigation's theme here.
-//
-// KeyboardProvider (react-native-keyboard-controller) is mounted once at the root so any
-// screen can use KeyboardAwareScrollView / keyboard hooks for proper form handling — this
-// is the keyboard library the design system mandates over RN's KeyboardAvoidingView. It is
-// pre-baked into the scaffold (along with MMKV for persistence and Skia for charts) so the
-// native module set is fixed up front and screen work hot-reloads without a native rebuild.
+/**
+ * The shell. The app has a native tab bar (three sections) AND pushed screens (module detail,
+ * terminal), and native tabs have no stack of their own — so the root is a headerless Stack:
+ * the tab group is one route in it, and every pushed screen draws its own back control.
+ */
 export default function RootLayout() {
   const colorScheme = useColorScheme();
   return (
@@ -80,14 +70,8 @@ export default function RootLayout() {
       <KeyboardProvider>
         <HeroUINativeProvider>
           <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-            {/* ThemeSwitchHost is always mounted (zero cost when unused) so any theme
-                toggle switches via useThemeSwitch() and the circular reveal plays. */}
             <ThemeSwitchHost>
-              {/* The scaffold boots straight into src/app/index.tsx (the Newly welcome
-                  screen), no tab bar. src/components/app-tabs.tsx is the NativeTabs
-                  reference: when the app has tab routes, render <AppTabs /> here
-                  instead of <Slot /> (explore.tsx is its second tab). */}
-              <Slot />
+              <Stack screenOptions={{ headerShown: false }} />
             </ThemeSwitchHost>
           </ThemeProvider>
         </HeroUINativeProvider>
