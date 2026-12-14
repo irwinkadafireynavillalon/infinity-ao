@@ -3,6 +3,17 @@ import { useCoreStore } from '../store/core-store';
 import type { LineTone, TerminalLine } from '../types/terminal';
 import type { DeviceSnapshot } from '../types/device';
 
+/** A module by its id, its document number ("2", "02") or a piece of its name. */
+function resolveModule(argument: string) {
+  const needle = argument.trim().toLowerCase();
+  if (!needle) return undefined;
+  return (
+    findModule(needle) ??
+    MODULES.find((mod) => String(mod.number) === needle || String(mod.number).padStart(2, '0') === needle) ??
+    MODULES.find((mod) => mod.name.toLowerCase().includes(needle))
+  );
+}
+
 let lineSeq = 0;
 const line = (tone: LineTone, text: string): TerminalLine => ({
   id: `l-${Date.now()}-${lineSeq++}`,
@@ -90,9 +101,7 @@ export function useTerminal(device: DeviceSnapshot) {
       }
       case 'modulo':
       case 'module': {
-        const mod = argument
-          ? findModule(argument) ?? MODULES.find((item) => item.name.toLowerCase().includes(argument))
-          : undefined;
+        const mod = resolveModule(argument);
         if (!mod) {
           print('error', '[ERROR] Uso: modulo <número | nombre>');
           break;
@@ -134,7 +143,7 @@ export function useTerminal(device: DeviceSnapshot) {
           print('error', `[ERROR] Falta el módulo: ${command} <módulo>`);
           break;
         }
-        const mod = findModule(argument) ?? MODULES.find((item) => item.name.toLowerCase().includes(argument));
+        const mod = resolveModule(argument);
         if (!mod) {
           print('error', `[ERROR] Módulo desconocido: ${argument}`);
           print('dim', '  Escribe «modulos» para ver los identificadores válidos.');

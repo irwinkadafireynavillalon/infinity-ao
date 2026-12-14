@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { BottomFade } from '@/components/bottom-fade';
+import { TopFade } from '@/components/top-fade';
 import { Card } from '@/components/card';
 import { Pressable } from '@/components/pressable';
 import { useBrand } from '@/features/core/hooks/use-brand';
@@ -12,7 +13,15 @@ import { useTerminal } from '@/features/core/hooks/use-terminal';
 import { useCoreStore } from '@/features/core/store/core-store';
 import type { LineTone } from '@/features/core/types/terminal';
 
-const QUICK = ['status', 'modulos', 'sistema', 'eventos', 'diagnostico', 'ayuda'];
+/** `label` is what fits on a chip; `command` is what actually runs. */
+const QUICK = [
+  { label: 'status', command: 'status' },
+  { label: 'modulos', command: 'modulos' },
+  { label: 'sistema', command: 'sistema' },
+  { label: 'eventos', command: 'eventos' },
+  { label: 'diag', command: 'diagnostico' },
+  { label: 'ayuda', command: 'ayuda' },
+];
 
 export default function TerminalScreen() {
   const router = useRouter();
@@ -63,7 +72,7 @@ export default function TerminalScreen() {
     <KeyboardAvoidingView
       className="flex-1 bg-background"
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View className="flex-row items-center gap-3 px-5 pt-safe-offset-2">
+      <View className="flex-row items-center gap-3 bg-background px-5 pb-2 pt-safe-offset-2">
         <Pressable
           onPress={() => router.back()}
           accessibilityLabel="Volver"
@@ -113,6 +122,7 @@ export default function TerminalScreen() {
             </View>
           </Card>
         </ScrollView>
+        <TopFade />
         <BottomFade />
       </View>
 
@@ -122,12 +132,13 @@ export default function TerminalScreen() {
           showsHorizontalScrollIndicator={false}
           keyboardShouldPersistTaps="handled">
           <View className="flex-row gap-2">
-            {QUICK.map((command) => (
+            {QUICK.map((chip) => (
               <Pressable
-                key={command}
-                onPress={() => submit(command)}
+                key={chip.command}
+                onPress={() => submit(chip.command)}
+                accessibilityLabel={`Ejecutar ${chip.command}`}
                 className="rounded-full border border-border bg-surface px-3 py-1.5">
-                <Text className="font-mono text-xs text-muted">{command}</Text>
+                <Text className="font-mono text-xs text-muted">{chip.label}</Text>
               </Pressable>
             ))}
           </View>
