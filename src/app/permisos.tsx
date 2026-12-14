@@ -40,26 +40,26 @@ export default function PermissionsScreen() {
         </Text>
       </View>
 
-      <View className="flex-row gap-3">
-        <Card className="flex-1 gap-1">
-          <Text className="font-mono text-2xl tabular-nums" style={{ color: brand.success }}>
-            {declared}
-          </Text>
-          <Text className="text-2xs uppercase tracking-wide text-muted">declarados</Text>
-        </Card>
-        <Card className="flex-1 gap-1">
-          <Text className="font-mono text-2xl tabular-nums" style={{ color: brand.muted }}>
-            {notRequested}
-          </Text>
-          <Text className="text-2xs uppercase tracking-wide text-muted">sin solicitar</Text>
-        </Card>
-        <Card className="flex-1 gap-1">
-          <Text className="font-mono text-2xl tabular-nums" style={{ color: brand.warning }}>
-            {external}
-          </Text>
-          <Text className="text-2xs uppercase tracking-wide text-muted">app externa</Text>
-        </Card>
-      </View>
+      <Card list>
+        <View className="flex-row items-center py-3">
+          <View className="flex-1 gap-0.5">
+            <Text className="font-mono text-xl tabular-nums" style={{ color: brand.success }}>
+              {declared}
+            </Text>
+            <Text className="text-2xs text-muted">declarados</Text>
+          </View>
+          <View className="flex-1 gap-0.5">
+            <Text className="font-mono text-xl tabular-nums text-foreground">{notRequested}</Text>
+            <Text className="text-2xs text-muted">sin pedir</Text>
+          </View>
+          <View className="flex-1 gap-0.5">
+            <Text className="font-mono text-xl tabular-nums" style={{ color: brand.warning }}>
+              {external}
+            </Text>
+            <Text className="text-2xs text-muted">app externa</Text>
+          </View>
+        </View>
+      </Card>
 
       <Section title="Auditoría">
         <PermissionAudit />
