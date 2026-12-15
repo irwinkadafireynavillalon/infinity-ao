@@ -34,15 +34,7 @@ const refreshJwt = async (): Promise<boolean> => {
   return Boolean(await getBearerToken());
 };
 
-/**
- * The app is a single owner's instrument, and the document's onboarding has no account step:
- * so the first launch creates this device's own identity once, keeps it in the keychain, and
- * signs in with it from then on. The session is what lets the backend answer for this person and
- * apply their own AI limits — it is not a gate the user has to pass.
- */
-export async function ensureSession(): Promise<boolean> {
-  if (await getBearerToken()) return true;
-
+const provision = async (): Promise<boolean> => {
   const existing = readIdentity();
   if (existing) {
     const result = await authClient.signIn.email({ email: existing.email, password: existing.password });
@@ -67,6 +59,25 @@ export async function ensureSession(): Promise<boolean> {
   }
   tokenStorage.setItem(IDENTITY_KEY, JSON.stringify(identity));
   return refreshJwt();
+};
+
+/** One provisioning at a time: the shell and a first message can both ask for it. */
+let inFlight: Promise<boolean> | null = null;
+
+/**
+ * The app is a single owner's instrument, and the document's onboarding has no account step:
+ * so the first launch creates this device's own identity once, keeps it in the keychain, and
+ * signs in with it from then on. The session is what lets the backend answer for this person and
+ * apply their own AI limits — it is not a gate the user has to pass.
+ */
+export async function ensureSession(): Promise<boolean> {
+  if (await getBearerToken()) return true;
+  if (inFlight) return inFlight;
+
+  inFlight = provision().finally(() => {
+    inFlight = null;
+  });
+  return inFlight;
 }
 
 /** Called when the API answers 401: the stored JWT expired, so the session is signed in again. */

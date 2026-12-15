@@ -9,6 +9,7 @@ export type ChatFailure =
   | 'limite_diario'
   | 'ia_no_habilitada'
   | 'sin_red'
+  | 'sin_respuesta'
   | 'error_ia';
 
 export interface ChatMessage {

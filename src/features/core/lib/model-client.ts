@@ -21,9 +21,34 @@ export interface ModelFailure {
     | 'limite_diario'
     | 'ia_no_habilitada'
     | 'sin_red'
+    | 'sin_respuesta'
     | 'error_ia';
   message: string;
 }
+
+/** A model turn that says nothing for this long has failed, however the transport looks. */
+const STREAM_IDLE_MS = 45000;
+
+const TIMEOUT = Symbol('timeout');
+
+/** `reader.read()` that gives up after `ms`, so a silent stream cannot hang the conversation. */
+const readWithTimeout = (
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+  ms: number,
+): Promise<ReadableStreamReadResult<Uint8Array> | typeof TIMEOUT> =>
+  new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(TIMEOUT), ms);
+    reader.read().then(
+      (result) => {
+        clearTimeout(timer);
+        resolve(result);
+      },
+      () => {
+        clearTimeout(timer);
+        resolve(TIMEOUT);
+      },
+    );
+  });
 
 export type ModelStreamEvent = { type: 'delta'; text: string } | { type: 'error'; failure: ModelFailure };
 
@@ -48,6 +73,11 @@ const FAILURES: Record<string, ModelFailure> = {
   sin_red: {
     code: 'sin_red',
     message: 'Sin conexión: no puedo alcanzar el modelo. El núcleo local sigue operativo.',
+  },
+  sin_respuesta: {
+    code: 'sin_respuesta',
+    message:
+      'El modelo no devolvió ninguna respuesta. Las operaciones del núcleo siguen funcionando; prueba a reformular la pregunta.',
   },
   error_ia: {
     code: 'error_ia',
@@ -116,6 +146,7 @@ export async function* streamAnswer(
 
   if (!response.ok) {
     const payload = (await response.json().catch(() => ({}))) as { error?: string };
+    console.error('[chat] refused', response.status, payload.error);
     yield { type: 'error', failure: failureFor(payload.error, response.status) };
     return;
   }
@@ -126,11 +157,17 @@ export async function* streamAnswer(
     return;
   }
 
+  // A stream that never produces its first word must end in a sentence, not in silence.
   const decoder = new TextDecoder();
   let pending = '';
+  let spoken = false;
   try {
     for (;;) {
-      const part = await reader.read();
+      const part = await readWithTimeout(reader, STREAM_IDLE_MS);
+      if (part === TIMEOUT) {
+        yield { type: 'error', failure: spoken ? FAILURES.error_ia : FAILURES.sin_respuesta };
+        return;
+      }
       if (part.done) break;
       pending += decoder.decode(part.value, { stream: true });
       let newline = pending.indexOf('\n');
@@ -146,6 +183,7 @@ export async function* streamAnswer(
           message?: string;
         };
         if (event.type === 'delta' && typeof event.text === 'string') {
+          spoken = spoken || event.text.trim().length > 0;
           yield { type: 'delta', text: event.text };
         }
         if (event.type === 'error') {

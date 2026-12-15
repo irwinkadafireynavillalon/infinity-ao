@@ -20,6 +20,9 @@ const SUGGESTIONS = [
 
 const EMPTY: ChatMessage[] = [];
 
+const SIN_RESPUESTA =
+  'El modelo no devolvió ninguna respuesta. Las operaciones del núcleo siguen funcionando; prueba a reformular la pregunta.';
+
 /** The orchestrator's action mark the model may end an answer with: `[[accion: …]]`. */
 const ACTION_MARK = /\[\[\s*accion\s*:\s*([^\]]+)\]\]/gi;
 
@@ -163,10 +166,18 @@ export function useChat() {
       return;
     }
 
-    patchMessage(answerID, { streaming: false, text: stripActionMark(written) });
     abort.current = null;
     setBusy(false);
+    // A failed turn keeps its own sentence; an empty turn says so instead of showing nothing.
     if (failure) return;
+    if (!written.trim()) {
+      const quiet: ChatFailure = 'sin_respuesta';
+      patchMessage(answerID, { text: SIN_RESPUESTA, streaming: false, failure: quiet });
+      record('error', 'orquestador', 'Modelo sin respuesta', SIN_RESPUESTA);
+      return;
+    }
+
+    patchMessage(answerID, { streaming: false, text: stripActionMark(written) });
 
     Presets.System.notificationSuccess();
 
