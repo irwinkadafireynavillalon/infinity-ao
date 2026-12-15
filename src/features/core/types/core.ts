@@ -62,14 +62,6 @@ export interface ResultAction {
   moduleId?: string;
 }
 
-export interface Message {
-  id: string;
-  role: 'user' | 'core';
-  text: string;
-  at: number;
-  result?: OrchestratorResult;
-}
-
 export type EventLevel = 'info' | 'ok' | 'warn' | 'error';
 export type EventSource = 'orquestador' | 'módulo' | 'terminal' | 'sistema';
 

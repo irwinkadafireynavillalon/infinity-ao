@@ -1,5 +1,5 @@
 import { MODULES } from './modules';
-import type { Message, Module, OrchestratorResult, ResultAction, TraceStage } from './types/core';
+import type { Module, OrchestratorResult, ResultAction, TraceStage } from './types/core';
 
 /** What the router decided to do with an input, before it is executed. */
 export type Intent =
@@ -249,14 +249,4 @@ export function stageActions(intent: Intent): ResultAction[] {
     default:
       return [{ label: 'Repetir', kind: 'repeat' }];
   }
-}
-
-export function coreMessage(text: string, result: OrchestratorResult): Message {
-  return {
-    id: `core-${Date.now()}-${Math.round(Math.random() * 1e4)}`,
-    role: 'core',
-    text,
-    at: Date.now(),
-    result,
-  };
 }

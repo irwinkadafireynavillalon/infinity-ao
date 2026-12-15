@@ -1,0 +1,165 @@
+import { fetch as expoFetch } from 'expo/fetch';
+
+import { API_URL, getBearerToken } from '@/lib/auth';
+import { renewSession } from '@/lib/session';
+
+export interface ModelText {
+  role: 'user' | 'assistant';
+  text: string;
+}
+
+export interface ModelImage {
+  mime: string;
+  /** Base64 without the data URL prefix. */
+  data: string;
+}
+
+export interface ModelFailure {
+  code:
+    | 'sin_sesion'
+    | 'sin_creditos'
+    | 'limite_diario'
+    | 'ia_no_habilitada'
+    | 'sin_red'
+    | 'error_ia';
+  message: string;
+}
+
+export type ModelStreamEvent = { type: 'delta'; text: string } | { type: 'error'; failure: ModelFailure };
+
+const FAILURES: Record<string, ModelFailure> = {
+  sin_sesion: {
+    code: 'sin_sesion',
+    message: 'La conversación con el modelo necesita tu cuenta de Infinity. Conéctala y vuelvo a hablar.',
+  },
+  sin_creditos: {
+    code: 'sin_creditos',
+    message:
+      'La cuenta de Newly no tiene créditos disponibles para el modelo. Las operaciones locales siguen funcionando; para conversar hay que cargar créditos en Newly.',
+  },
+  limite_diario: {
+    code: 'limite_diario',
+    message: 'Se alcanzó el límite diario de respuestas del modelo. Vuelve mañana o amplía el límite del proyecto.',
+  },
+  ia_no_habilitada: {
+    code: 'ia_no_habilitada',
+    message: 'La IA del backend no está habilitada todavía. Las operaciones locales no dependen de ella.',
+  },
+  sin_red: {
+    code: 'sin_red',
+    message: 'Sin conexión: no puedo alcanzar el modelo. El núcleo local sigue operativo.',
+  },
+  error_ia: {
+    code: 'error_ia',
+    message: 'El modelo no respondió. Inténtalo otra vez.',
+  },
+};
+
+const failureFor = (code: string | undefined, status?: number): ModelFailure => {
+  if (code && code in FAILURES) return FAILURES[code];
+  if (status === 401) return FAILURES.sin_sesion;
+  if (status === 402) return FAILURES.sin_creditos;
+  if (status === 429) return FAILURES.limite_diario;
+  if (status === 503) return FAILURES.ia_no_habilitada;
+  return FAILURES.error_ia;
+};
+
+/**
+ * Streams one answer from the app's own backend route. The model is chosen there (the project's
+ * App AI policy), never here, and the prompt carries the conversation plus the context block the
+ * orchestrator composed. Everything it yields is text the user sees as it is written.
+ */
+export async function* streamAnswer(
+  messages: ModelText[],
+  context: string,
+  images: ModelImage[],
+  signal: AbortSignal,
+): AsyncGenerator<ModelStreamEvent, void> {
+  const body = JSON.stringify({
+    messages,
+    context,
+    ...(images.length ? { media: images } : {}),
+  });
+
+  const post = async (token: string): Promise<Response> =>
+    expoFetch(`${API_URL}/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body,
+      signal,
+    });
+
+  let response: Response;
+  try {
+    let token = await getBearerToken();
+    if (!token) token = await renewSession().then(getBearerToken);
+    if (!token) {
+      yield { type: 'error', failure: FAILURES.sin_sesion };
+      return;
+    }
+    response = await post(token);
+    // The bearer JWT is short-lived: a 401 means it lapsed, not that the answer is refused.
+    if (response.status === 401) {
+      const renewed = await renewSession().then(getBearerToken);
+      if (!renewed) {
+        yield { type: 'error', failure: FAILURES.sin_sesion };
+        return;
+      }
+      response = await post(renewed);
+    }
+  } catch (error) {
+    if (signal.aborted) return;
+    console.error('[chat] request failed', error);
+    yield { type: 'error', failure: FAILURES.sin_red };
+    return;
+  }
+
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => ({}))) as { error?: string };
+    yield { type: 'error', failure: failureFor(payload.error, response.status) };
+    return;
+  }
+
+  const reader = response.body?.getReader();
+  if (!reader) {
+    yield { type: 'error', failure: FAILURES.error_ia };
+    return;
+  }
+
+  const decoder = new TextDecoder();
+  let pending = '';
+  try {
+    for (;;) {
+      const part = await reader.read();
+      if (part.done) break;
+      pending += decoder.decode(part.value, { stream: true });
+      let newline = pending.indexOf('\n');
+      while (newline >= 0) {
+        const line = pending.slice(0, newline).trim();
+        pending = pending.slice(newline + 1);
+        newline = pending.indexOf('\n');
+        if (!line.startsWith('data:')) continue;
+        const event = JSON.parse(line.slice(5)) as {
+          type: string;
+          text?: string;
+          code?: string;
+          message?: string;
+        };
+        if (event.type === 'delta' && typeof event.text === 'string') {
+          yield { type: 'delta', text: event.text };
+        }
+        if (event.type === 'error') {
+          yield { type: 'error', failure: failureFor(event.code) };
+          return;
+        }
+      }
+    }
+  } catch (error) {
+    if (!signal.aborted) {
+      console.error('[chat] stream failed', error);
+      yield { type: 'error', failure: FAILURES.error_ia };
+    }
+  } finally {
+    reader.cancel().catch(() => undefined);
+  }
+}

@@ -38,7 +38,7 @@ export function useTerminal(device: DeviceSnapshot) {
   const pushTerminalCommand = useCoreStore((state) => state.pushTerminalCommand);
   const enabled = useCoreStore((state) => state.enabled);
   const events = useCoreStore((state) => state.events);
-  const messages = useCoreStore((state) => state.messages);
+  const conversationCount = useCoreStore((state) => state.conversations.length);
   const report = useCoreStore((state) => state.report);
   const record = useCoreStore((state) => state.record);
   const setModule = useCoreStore((state) => state.setModule);
@@ -130,7 +130,7 @@ export function useTerminal(device: DeviceSnapshot) {
       case 'memoria':
       case 'memory': {
         print('info', `Eventos      ${events.length}`);
-        print('info', `Mensajes     ${messages.length}`);
+        print('info', `Conversac.   ${conversationCount}`);
         print('info', `Módulos      ${MODULES.length} persistidos`);
         print('info', `Consola      ${terminalLines.length} líneas`);
         print('info', `Historial    ${terminalHistory.length} comandos`);

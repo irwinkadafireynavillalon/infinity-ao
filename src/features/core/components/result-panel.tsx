@@ -1,42 +1,33 @@
 import { useRouter } from 'expo-router';
 import { Text, View } from 'react-native';
 
-import { pressHaptic } from '@/components/pressable';
-import { Pressable } from '@/components/pressable';
+import { pressHaptic, Pressable } from '@/components/pressable';
 import { useBrand } from '../hooks/use-brand';
 import { useCoreStore } from '../store/core-store';
-import type { Message, OrchestratorResult, ResultAction } from '../types/core';
+import type { OrchestratorResult, ResultAction } from '../types/core';
 import { TraceSeal } from './trace-seal';
 
 type ResultPanelProps = {
-  message: Message;
+  result: OrchestratorResult;
   /** The newest panel runs the seal; older ones render settled so history stays quiet. */
   isNewest: boolean;
 };
 
 /**
  * One core answer as an instrument panel, not a chat bubble: the sealed routing trace on top,
- * the verified body in monospace-ish body text, and the follow-up operations along the bottom.
+ * the verified body beneath it, and the follow-up operations along the bottom.
  */
-export function ResultPanel({ message, isNewest }: ResultPanelProps) {
-  const result = message.result;
-  if (!result) return null;
-  return <PanelBody result={result} isNewest={isNewest} />;
-}
-
-function PanelBody({ result, isNewest }: { result: OrchestratorResult; isNewest: boolean }) {
+export function ResultPanel({ result, isNewest }: ResultPanelProps) {
   const brand = useBrand();
   const router = useRouter();
   const queueCommand = useCoreStore((state) => state.queueCommand);
 
   const levelColor =
-    result.level === 'error'
+    result.level === 'error' || result.level === 'warn'
       ? brand.warning
-      : result.level === 'warn'
-        ? brand.warning
-        : result.level === 'ok'
-          ? brand.success
-          : brand.accent;
+      : result.level === 'ok'
+        ? brand.success
+        : brand.accent;
 
   const handleAction = (action: ResultAction): void => {
     pressHaptic();
@@ -64,20 +55,13 @@ function PanelBody({ result, isNewest }: { result: OrchestratorResult; isNewest:
     <View className="gap-2">
       <View className="flex-row items-center gap-2">
         <View className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: levelColor }} />
-        <Text className="text-2xs font-semibold uppercase tracking-widest text-muted">
-          Resultado
-        </Text>
+        <Text className="text-2xs font-semibold uppercase tracking-widest text-muted">Resultado</Text>
         <Text className="flex-1 text-right text-2xs tabular-nums text-muted">
           {result.local ? 'en dispositivo' : 'remoto'}
         </Text>
       </View>
 
-      <TraceSeal
-        stages={result.stages}
-        engine={result.engine}
-        level={result.level}
-        animate={isNewest}
-      />
+      <TraceSeal stages={result.stages} engine={result.engine} level={result.level} animate={isNewest} />
 
       <View className="rounded-xl border border-border bg-surface p-3">
         <Text className="text-sm leading-5 text-foreground" selectable>

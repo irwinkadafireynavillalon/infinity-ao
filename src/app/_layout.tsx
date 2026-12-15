@@ -1,6 +1,7 @@
 import '@/global.css';
 
 import Constants from 'expo-constants';
+import { useEffect } from 'react';
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { HeroUINativeProvider } from 'heroui-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -15,6 +16,7 @@ import { BootScreen } from '@/features/core/components/boot-screen';
 import { useCoreStore } from '@/features/core/store/core-store';
 import { hideExpoDeveloperUi } from '@/lib/dev-menu';
 import generatedAnalytics from '@/lib/newly-analytics.json';
+import { ensureSession } from '@/lib/session';
 
 type NewlyAnalyticsExtra = {
   newlyAnalyticsEnabled?: unknown;
@@ -77,6 +79,12 @@ if (analytics.enabled !== false && newlyIngestKey && newlyApiUrl) {
  */
 export default function RootLayout() {
   const booted = useCoreStore((state) => state.booted);
+
+  // The device's own session, created once in the background: the chat talks to the model
+  // through the backend, which answers for a signed-in subject. Nothing is asked of the person.
+  useEffect(() => {
+    ensureSession().catch((error) => console.error('[session] unavailable', error));
+  }, []);
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
