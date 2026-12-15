@@ -145,8 +145,9 @@ export async function* streamAnswer(
   }
 
   if (!response.ok) {
+    // A refusal is an expected outcome (no credits, daily limit) and the answer bubble says it:
+    // logging it as an error would put a red banner over a sentence the person already reads.
     const payload = (await response.json().catch(() => ({}))) as { error?: string };
-    console.error('[chat] refused', response.status, payload.error);
     yield { type: 'error', failure: failureFor(payload.error, response.status) };
     return;
   }
