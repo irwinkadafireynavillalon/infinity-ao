@@ -1,3 +1,5 @@
+import * as Crypto from 'expo-crypto';
+
 import { authClient, clearAuthTokens, getBearerToken, tokenStorage } from './auth';
 
 const IDENTITY_KEY = 'infinityao_identity';
@@ -17,9 +19,9 @@ const readIdentity = (): Identity | null => {
   }
 };
 
-const randomCode = (): string => {
-  const bytes = new Uint8Array(16);
-  globalThis.crypto.getRandomValues(bytes);
+/** React Native's engine has no `globalThis.crypto`: the identity's secret comes from Expo's. */
+const randomCode = async (): Promise<string> => {
+  const bytes = await Crypto.getRandomBytesAsync(16);
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 };
 
@@ -50,7 +52,10 @@ export async function ensureSession(): Promise<boolean> {
     await tokenStorage.deleteItem(IDENTITY_KEY);
   }
 
-  const identity: Identity = { email: `infinity-${randomCode()}@device.invalid`, password: randomCode() };
+  const identity: Identity = {
+    email: `infinity-${await randomCode()}@device.invalid`,
+    password: await randomCode(),
+  };
   const created = await authClient.signUp.email({
     email: identity.email,
     password: identity.password,
