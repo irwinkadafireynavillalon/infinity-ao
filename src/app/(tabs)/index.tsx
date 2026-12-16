@@ -40,6 +40,10 @@ export default function ChatScreen() {
     attachFile,
     newConversation,
     openConversation,
+    modelName,
+    openModelPicker,
+    openMemory,
+    openReferences,
   } = useChat();
   const listRef = useRef<FlatList<ChatMessage>>(null);
 
@@ -49,7 +53,18 @@ export default function ChatScreen() {
   const renderMessage = ({ item, index }: { item: ChatMessage; index: number }) => (
     <View className="gap-3">
       <ChatBubble message={item} animate={index >= messages.length - 2} />
-      {item.result ? <ResultPanel result={item.result} isNewest={item.id === newestResultId} /> : null}
+      {item.result ? (
+        <ResultPanel
+          result={item.result}
+          isNewest={item.id === newestResultId}
+          onOpenDetail={() =>
+            router.push({
+              pathname: '/tarea',
+              params: { conversationId: activeConversationId, messageId: item.id },
+            })
+          }
+        />
+      ) : null}
     </View>
   );
 
@@ -71,7 +86,7 @@ export default function ChatScreen() {
             <InstrumentHeader
               plate="Chatbot IA · Infinity"
               status={[
-                { label: 'GPT-5.6 Luna', tone: 'ok' },
+                { label: modelName, tone: 'ok' },
                 { label: device.online === false ? 'sin red · local' : 'conectado', tone: device.online === false ? 'warn' : 'ok' },
               ]}
             />
@@ -102,6 +117,30 @@ export default function ChatScreen() {
                 accessibilityLabel="Abrir terminal"
                 className="h-8 w-8 items-center justify-center rounded-full border border-border">
                 <Ionicons name="terminal-outline" size={14} color={brand.muted} />
+              </Pressable>
+            </View>
+            <View className="flex-row items-center gap-2">
+              <Pressable
+                onPress={openModelPicker}
+                className="flex-1 items-center rounded-full border border-border px-3 py-2">
+                <Text className="text-2xs text-foreground" numberOfLines={1}>
+                  Modelo
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={openMemory}
+                className="flex-1 items-center rounded-full border border-border px-3 py-2">
+                <Text className="text-2xs text-foreground">Memoria</Text>
+              </Pressable>
+              <Pressable
+                onPress={openReferences}
+                className="flex-1 items-center rounded-full border border-border px-3 py-2">
+                <Text className="text-2xs text-foreground">Referencias</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => router.push('/historial')}
+                className="flex-1 items-center rounded-full border border-border px-3 py-2">
+                <Text className="text-2xs text-foreground">Historial</Text>
               </Pressable>
             </View>
           </View>

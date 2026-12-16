@@ -17,6 +17,21 @@ const MAX_MESSAGES = 24
 const MAX_MESSAGE_CHARS = 4000
 const MAX_CONTEXT_CHARS = 3000
 
+/**
+ * The text models this app may be asked for. The app's selector lists these; the route refuses
+ * anything else, so the phone can never name a model the project's App AI policy has not enabled.
+ */
+const TEXT_MODELS = [
+  { id: 'chat', name: 'GPT-5.6 Luna', provider: 'OpenAI', images: 4 },
+  { id: 'gemini-3-8-flash', name: 'Gemini 3.8 Flash', provider: 'Google', images: 4 },
+  { id: 'deepseek-v4-1-flash', name: 'DeepSeek V4.1 Flash', provider: 'DeepSeek', images: 4 },
+] as const
+
+type TextModelID = (typeof TEXT_MODELS)[number]['id']
+
+const isTextModel = (value: unknown): value is TextModelID =>
+  typeof value === 'string' && TEXT_MODELS.some((model) => model.id === value)
+
 interface ChatMessage {
   role: 'user' | 'assistant'
   text: string
@@ -26,6 +41,7 @@ interface ChatBody {
   messages?: unknown
   context?: unknown
   media?: unknown
+  model?: unknown
 }
 
 const SYSTEM = `Eres Infinity, el núcleo conversacional de INFINITY AO: una app de instrumento
@@ -123,13 +139,19 @@ chatRoutes.post('/chat', authMiddleware, async (c) => {
   const media = readMedia(body.media)
   if (!media) return c.json({ error: 'adjunto_invalido' }, 400)
 
+  // An unnamed model keeps the project's default; a named one must be one this app may use.
+  if (body.model !== undefined && !isTextModel(body.model)) {
+    return c.json({ error: 'modelo_no_disponible' }, 400)
+  }
+  const model: TextModelID = isTextModel(body.model) ? body.model : 'chat'
+
   const context = typeof body.context === 'string' ? body.context : ''
   const prompt = buildPrompt(messages, context)
   const ai = newlyAi(c.env, c.get('userId'))
   const key = `chat-${crypto.randomUUID()}`
 
   const iterator = ai.streamText(
-    { prompt, model: 'chat', ...(media.length ? { media } : {}) },
+    { prompt, model, ...(media.length ? { media } : {}) },
     key,
     c.req.raw.signal,
   )
@@ -180,7 +202,18 @@ chatRoutes.post('/chat', authMiddleware, async (c) => {
   })
 })
 
-/** What the app shows before sending: the model behind the conversation, not a charge estimate. */
+/**
+ * What the app shows in its model selector: which text models this installation can actually
+ * reach, and which one answers when the person has no preference.
+ */
 chatRoutes.get('/chat/estado', authMiddleware, (c) =>
-  c.json({ model: 'chat', name: 'GPT-5.6 Luna', provider: 'OpenAI', disponible: true }),
+  c.json({
+    predeterminado: 'chat',
+    modelos: TEXT_MODELS.map((model) => ({
+      id: model.id,
+      name: model.name,
+      provider: model.provider,
+      imagenes: model.images,      disponible: true,
+    })),
+  }),
 )

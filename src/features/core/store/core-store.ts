@@ -7,6 +7,7 @@ import { buildStages, route, stageActions } from '../router';
 import { buildResult } from '../lib/operations';
 import type { ChatMessage, Conversation } from '../types/chat';
 import type { DeviceSnapshot } from '../types/device';
+import type { MemoryNote } from '../types/memory';
 import type { TerminalLine } from '../types/terminal';
 import type { AuditEvent, DiagnosticsReport, EventLevel, EventSource, OrchestratorResult } from '../types/core';
 
@@ -26,6 +27,10 @@ interface CoreState {
   /** Every conversation the person has had, newest activity first is computed on read. */
   conversations: Conversation[];
   activeConversationId: string;
+  /** The model the person picked for the conversation; the backend decides what answers. */
+  modelId: string;
+  /** What Infinity remembers between conversations, in the person's own words. */
+  memoryNotes: MemoryNote[];
   events: AuditEvent[];
   report: DiagnosticsReport | null;
   /** The one-time celebration after the first full diagnostic (fired exactly once). */
@@ -49,6 +54,11 @@ interface CoreState {
   selectConversation: (id: string) => void;
   deleteConversation: (id: string) => void;
   clearConversation: () => void;
+
+  setModelId: (id: string) => void;
+  addMemoryNote: (text: string) => void;
+  deleteMemoryNote: (id: string) => void;
+  clearMemoryNotes: () => void;
 
   /** Runs a routed local operation for `input` and records it. False when the input is not an
    *  operation the core knows, so the chat can hand it to the model instead. */
@@ -168,6 +178,8 @@ export const useCoreStore = create<CoreState>()(
         enabled: SEED_ENABLED,
         conversations: [conversation],
         activeConversationId: conversation.id,
+        modelId: 'chat',
+        memoryNotes: [],
         events: seedEvents(),
         report: null,
         celebrated: false,
@@ -231,6 +243,21 @@ export const useCoreStore = create<CoreState>()(
 
         clearConversation: () =>
           withActive((conversation) => ({ ...conversation, updatedAt: Date.now(), messages: [greeting()] })),
+
+        setModelId: (id) => set({ modelId: id }),
+
+        addMemoryNote: (text) => {
+          const clean = text.replace(/\s+/g, ' ').trim();
+          if (!clean) return;
+          const note: MemoryNote = { id: nextId('mem'), text: clean.slice(0, 280), at: Date.now(), origin: 'manual' };
+          set((state) => ({ memoryNotes: [note, ...state.memoryNotes].slice(0, 100) }));
+          get().record('ok', 'orquestador', 'Memoria ampliada', `«${clean.slice(0, 90)}»`);
+        },
+
+        deleteMemoryNote: (id) =>
+          set((state) => ({ memoryNotes: state.memoryNotes.filter((note) => note.id !== id) })),
+
+        clearMemoryNotes: () => set({ memoryNotes: [] }),
 
         record: (level, source, title, detail, moduleId) =>
           set((state) => ({
@@ -368,6 +395,8 @@ export const useCoreStore = create<CoreState>()(
             enabled: SEED_ENABLED,
             conversations: [conversation],
             activeConversationId: conversation.id,
+            modelId: 'chat',
+            memoryNotes: [],
             events: seedEvents(),
             report: null,
             celebrated: false,
@@ -396,6 +425,8 @@ export const useCoreStore = create<CoreState>()(
           ...saved,
           conversations,
           activeConversationId,
+          modelId: saved.modelId ?? current.modelId,
+          memoryNotes: saved.memoryNotes ?? current.memoryNotes,
           terminalLines: saved.terminalLines ?? current.terminalLines,
           terminalHistory: saved.terminalHistory ?? current.terminalHistory,
           booted: saved.booted ?? current.booted,
@@ -405,6 +436,8 @@ export const useCoreStore = create<CoreState>()(
         enabled: state.enabled,
         conversations: state.conversations,
         activeConversationId: state.activeConversationId,
+        modelId: state.modelId,
+        memoryNotes: state.memoryNotes,
         events: state.events,
         report: state.report,
         celebrated: state.celebrated,

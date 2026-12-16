@@ -23,11 +23,15 @@ export const MODULES: Module[] = [
     requirements: [
       { label: 'Orquestador central', state: 'ok', note: 'Incluido en el núcleo' },
       { label: 'Enrutador de intenciones', state: 'ok', note: 'Incluido en el núcleo' },
+      { label: 'Modelo de lenguaje', state: 'offline', note: 'Requiere red y créditos de Newly' },
     ],
     capabilities: [
       'Analiza la intención y elige el motor adecuado',
       'Ejecuta operaciones reales sobre el estado del dispositivo',
       'Adjunta la traza de enrutamiento a cada resultado',
+      'Conversa con el modelo y elige entre los habilitados',
+      'Recuerda sus propias notas y muestra qué referencias envía',
+      'Busca en el historial y abre cada tarea en detalle',
     ],
     subInterfaces: [
       'Conversación principal',

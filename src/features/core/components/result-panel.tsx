@@ -11,13 +11,15 @@ type ResultPanelProps = {
   result: OrchestratorResult;
   /** The newest panel runs the seal; older ones render settled so history stays quiet. */
   isNewest: boolean;
+  /** Opens this operation at full size — the document's task, sources and result detail. */
+  onOpenDetail?: () => void;
 };
 
 /**
  * One core answer as an instrument panel, not a chat bubble: the sealed routing trace on top,
  * the verified body beneath it, and the follow-up operations along the bottom.
  */
-export function ResultPanel({ result, isNewest }: ResultPanelProps) {
+export function ResultPanel({ result, isNewest, onOpenDetail }: ResultPanelProps) {
   const brand = useBrand();
   const router = useRouter();
   const queueCommand = useCoreStore((state) => state.queueCommand);
@@ -69,8 +71,21 @@ export function ResultPanel({ result, isNewest }: ResultPanelProps) {
         </Text>
       </View>
 
-      {result.actions.length > 0 ? (
+      {result.actions.length > 0 || onOpenDetail ? (
         <View className="flex-row flex-wrap gap-2">
+          {onOpenDetail ? (
+            <Pressable
+              onPress={() => {
+                pressHaptic();
+                onOpenDetail();
+              }}
+              className="rounded-full border px-3 py-2 active:opacity-80"
+              style={{ borderColor: brand.accent }}>
+              <Text className="text-xs font-semibold" style={{ color: brand.accent }}>
+                Ver detalle
+              </Text>
+            </Pressable>
+          ) : null}
           {result.actions.map((action) => (
             <Pressable
               key={action.label}

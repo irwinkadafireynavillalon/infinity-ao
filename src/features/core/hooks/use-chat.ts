@@ -6,9 +6,10 @@ import { useRouter } from 'expo-router';
 import { Presets } from 'react-native-pulsar';
 
 import { MODULES } from '../modules';
-import { streamAnswer, type ModelImage, type ModelText } from '../lib/model-client';
+import { fetchModelCatalog, streamAnswer, type ModelCatalog, type ModelImage, type ModelText } from '../lib/model-client';
 import { useCoreStore, titleFrom } from '../store/core-store';
 import type { ChatFailure, ChatMessage } from '../types/chat';
+import type { MemoryNote } from '../types/memory';
 import { useDevice } from './use-device';
 
 const SUGGESTIONS = [
@@ -36,9 +37,14 @@ export function readActionMark(text: string): string | null {
   return match ? match[1].trim() : null;
 }
 
-const contextFor = (device: ReturnType<typeof useDevice>, enabled: Record<string, boolean>): string => {
+const contextFor = (
+  device: ReturnType<typeof useDevice>,
+  enabled: Record<string, boolean>,
+  memoryNotes: MemoryNote[],
+): string => {
   const active = MODULES.filter((mod) => enabled[mod.id]).map((mod) => mod.name);
   const sleeping = MODULES.filter((mod) => !enabled[mod.id]).map((mod) => mod.name);
+  const memory = memoryNotes.slice(0, 20).map((note) => `· ${note.text}`);
   return [
     `Dispositivo: ${device.model}, ${device.osName} ${device.osVersion}, ${device.arch}.`,
     `Red: ${device.online === null ? 'sin dato' : device.online ? 'conectada' : 'sin conexión'}.`,
@@ -46,6 +52,9 @@ const contextFor = (device: ReturnType<typeof useDevice>, enabled: Record<string
     `Módulos activos: ${active.join(', ') || 'ninguno'}.`,
     `Módulos apagados: ${sleeping.join(', ') || 'ninguno'}.`,
     'Módulos que esta instalación no puede ofrecer: Alpha Ω (requiere instalación independiente y Kali/NetHunter), MCP SKILLS y Automation no tienen motor en esta build.',
+    ...(memory.length
+      ? [`Lo que el usuario ha guardado en la memoria de este núcleo:\n${memory.join('\n')}`]
+      : []),
   ].join('\n');
 };
 
@@ -70,6 +79,9 @@ export function useChat() {
   // zustand v5 re-renders forever on a fresh reference.
   const messages = conversations.find((conversation) => conversation.id === activeConversationId)?.messages ?? EMPTY;
   const enabled = useCoreStore((state) => state.enabled);
+  const modelId = useCoreStore((state) => state.modelId);
+  const memoryNotes = useCoreStore((state) => state.memoryNotes);
+  const setModelId = useCoreStore((state) => state.setModelId);
   const appendMessage = useCoreStore((state) => state.appendMessage);
   const patchMessage = useCoreStore((state) => state.patchMessage);
   const executeLocal = useCoreStore((state) => state.executeLocal);
@@ -83,6 +95,7 @@ export function useChat() {
   const [busy, setBusy] = useState(false);
   const [images, setImages] = useState<ModelImage[]>([]);
   const [attachmentNote, setAttachmentNote] = useState<string | null>(null);
+  const [catalog, setCatalog] = useState<ModelCatalog | null>(null);
   const abort = useRef<AbortController | null>(null);
 
   useEffect(
@@ -91,6 +104,18 @@ export function useChat() {
     },
     [],
   );
+
+  // Read once: which models this installation can actually reach. A failed read leaves the
+  // catalog null, and the selector says it could not be read instead of inventing one.
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetchModelCatalog(controller.signal).then((next) => {
+      if (!controller.signal.aborted) setCatalog(next);
+    });
+    return () => controller.abort();
+  }, []);
+
+  const activeModel = catalog?.modelos.find((model) => model.id === modelId) ?? catalog?.modelos[0] ?? null;
 
   const retitle = (conversationID: string, firstInput: string): void => {
     const conversation = useCoreStore.getState().conversations.find((entry) => entry.id === conversationID);
@@ -148,7 +173,9 @@ export function useChat() {
 
     let written = '';
     let failure: ChatFailure | null = null;
-    for await (const event of streamAnswer(history, contextFor(device, enabled), attached, controller.signal)) {
+    const model = useCoreStore.getState().modelId;
+    const context = contextFor(device, enabled, useCoreStore.getState().memoryNotes);
+    for await (const event of streamAnswer(history, context, attached, model, controller.signal)) {
       if (event.type === 'delta') {
         written += event.text;
         patchMessage(answerID, { text: stripActionMark(written) });
@@ -275,5 +302,13 @@ export function useChat() {
     removeConversation: deleteConversation,
     clearConversation,
     openModule: (id: string) => router.push(`/modulo/${id}`),
+    modelId,
+    modelName: activeModel?.name ?? 'GPT-5.6 Luna',
+    modelAvailable: activeModel?.disponible ?? false,
+    memoryNotes,
+    setModelId,
+    openModelPicker: () => router.push('/modelo'),
+    openMemory: () => router.push('/memoria'),
+    openReferences: () => router.push('/referencias'),
   };
 }

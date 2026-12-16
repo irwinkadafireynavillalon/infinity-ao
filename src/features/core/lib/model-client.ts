@@ -26,6 +26,29 @@ export interface ModelFailure {
   message: string;
 }
 
+/** One model the installation can reach, as the backend itself describes it. */
+export interface ModelOption {
+  id: string;
+  name: string;
+  provider: string;
+  /** How many images this model accepts per request. */
+  imagenes: number;
+  disponible: boolean;
+}
+
+export interface ModelCatalog {
+  predeterminado: string;
+  modelos: ModelOption[];
+}
+
+/** The catalog while it is being read, or when the backend cannot be reached. */
+export const FALLBACK_CATALOG: ModelCatalog = {
+  predeterminado: 'chat',
+  modelos: [
+    { id: 'chat', name: 'GPT-5.6 Luna', provider: 'OpenAI', imagenes: 4, disponible: false },
+  ],
+};
+
 /** A model turn that says nothing for this long has failed, however the transport looks. */
 const STREAM_IDLE_MS = 45000;
 
@@ -85,6 +108,45 @@ const FAILURES: Record<string, ModelFailure> = {
   },
 };
 
+/**
+ * Reads which text models this installation can reach. A phone that cannot reach the backend
+ * gets the fallback catalog marked unavailable — the selector then says so instead of offering
+ * a model it could not use.
+ */
+export async function fetchModelCatalog(signal?: AbortSignal): Promise<ModelCatalog> {
+  const read = async (token: string): Promise<Response> =>
+    expoFetch(`${API_URL}/chat/estado`, {
+      headers: { Authorization: `Bearer ${token}` },
+      ...(signal ? { signal } : {}),
+    });
+
+  try {
+    let token = await getBearerToken();
+    if (!token) token = await renewSession().then(getBearerToken);
+    if (!token) return FALLBACK_CATALOG;
+
+    let response = await read(token);
+    if (response.status === 401) {
+      const renewed = await renewSession().then(getBearerToken);
+      if (!renewed) return FALLBACK_CATALOG;
+      response = await read(renewed);
+    }
+    if (!response.ok) return FALLBACK_CATALOG;
+
+    const payload = (await response.json()) as Partial<ModelCatalog>;
+    const modelos = Array.isArray(payload.modelos) ? payload.modelos : [];
+    if (modelos.length === 0) return FALLBACK_CATALOG;
+    return {
+      predeterminado:
+        typeof payload.predeterminado === 'string' ? payload.predeterminado : modelos[0].id,
+      modelos,
+    };
+  } catch (error) {
+    if (!signal?.aborted) console.error('[chat] catálogo de modelos no disponible', error);
+    return FALLBACK_CATALOG;
+  }
+}
+
 const failureFor = (code: string | undefined, status?: number): ModelFailure => {
   if (code && code in FAILURES) return FAILURES[code];
   if (status === 401) return FAILURES.sin_sesion;
@@ -103,11 +165,13 @@ export async function* streamAnswer(
   messages: ModelText[],
   context: string,
   images: ModelImage[],
+  model: string,
   signal: AbortSignal,
 ): AsyncGenerator<ModelStreamEvent, void> {
   const body = JSON.stringify({
     messages,
     context,
+    model,
     ...(images.length ? { media: images } : {}),
   });
 
