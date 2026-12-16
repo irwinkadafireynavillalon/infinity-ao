@@ -119,29 +119,24 @@ export default function ChatScreen() {
                 <Ionicons name="terminal-outline" size={14} color={brand.muted} />
               </Pressable>
             </View>
-            <View className="flex-row items-center gap-2">
-              <Pressable
-                onPress={openModelPicker}
-                className="flex-1 items-center rounded-full border border-border px-3 py-2">
-                <Text className="text-2xs text-foreground" numberOfLines={1}>
-                  Modelo
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={openMemory}
-                className="flex-1 items-center rounded-full border border-border px-3 py-2">
-                <Text className="text-2xs text-foreground">Memoria</Text>
-              </Pressable>
-              <Pressable
-                onPress={openReferences}
-                className="flex-1 items-center rounded-full border border-border px-3 py-2">
-                <Text className="text-2xs text-foreground">Referencias</Text>
-              </Pressable>
-              <Pressable
-                onPress={() => router.push('/historial')}
-                className="flex-1 items-center rounded-full border border-border px-3 py-2">
-                <Text className="text-2xs text-foreground">Historial</Text>
-              </Pressable>
+            <View className="flex-row items-stretch gap-2">
+              {[
+                { label: 'Modelo', icon: 'hardware-chip-outline' as const, onPress: openModelPicker },
+                { label: 'Memoria', icon: 'bookmark-outline' as const, onPress: openMemory },
+                { label: 'Contexto', icon: 'link-outline' as const, onPress: openReferences },
+                { label: 'Historial', icon: 'time-outline' as const, onPress: () => router.push('/historial') },
+              ].map((entry) => (
+                <Pressable
+                  key={entry.label}
+                  onPress={entry.onPress}
+                  accessibilityLabel={entry.label}
+                  className="flex-1 items-center gap-1 rounded-xl border border-border bg-surface px-2 py-2.5">
+                  <Ionicons name={entry.icon} size={16} color={brand.accent} />
+                  <Text className="text-2xs text-foreground" numberOfLines={1}>
+                    {entry.label}
+                  </Text>
+                </Pressable>
+              ))}
             </View>
           </View>
         }
