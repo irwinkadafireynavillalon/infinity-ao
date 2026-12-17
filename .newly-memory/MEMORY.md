@@ -1,0 +1,5 @@
+- [Infinity AO — identidad e intención](infinity-ao-identidad.md): app oscura dorada de un solo modo, con bucle local-first y regla de veracidad de estado
+- [Área segura en este proyecto](safe-area-wiring.md): los utilitarios `pt-safe` dependen de un cableado en el armazón raíz
+- [Terminal local](terminal-local.md): intérprete en dispositivo con scrollback persistido, y su resolución de módulos por número o nombre
+- [Arranque y permisos](arranque-y-permisos.md): la placa de arranque se monta fuera de la pila y la auditoría tiene una sola fuente
+- [Chatbot IA · Infinity](chatbot-infinity.md): conversaciones con modelo real, sesión de dispositivo, y los créditos de Newly AI en cero

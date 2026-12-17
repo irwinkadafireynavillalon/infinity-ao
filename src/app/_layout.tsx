@@ -1,16 +1,22 @@
 import '@/global.css';
 
 import Constants from 'expo-constants';
-import { DarkTheme, DefaultTheme, Slot, ThemeProvider } from 'expo-router';
+import { useEffect } from 'react';
+import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { HeroUINativeProvider } from 'heroui-native';
-import { useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
+import { SafeAreaListener } from 'react-native-safe-area-context';
+import { Uniwind } from 'uniwind';
 import { Newly } from '@newly/sdk-react-native';
 
+import { StatusBarScrim } from '@/components/status-bar-scrim';
 import { ThemeSwitchHost } from '@/components/theme-switch-host';
+import { BootScreen } from '@/features/core/components/boot-screen';
+import { useCoreStore } from '@/features/core/store/core-store';
 import { hideExpoDeveloperUi } from '@/lib/dev-menu';
 import generatedAnalytics from '@/lib/newly-analytics.json';
+import { ensureSession } from '@/lib/session';
 
 type NewlyAnalyticsExtra = {
   newlyAnalyticsEnabled?: unknown;
@@ -23,8 +29,6 @@ type NewlyAnalyticsExtra = {
 // which ships empty. They are deliberately NOT in app.json `expo.extra`: everything under
 // `extra` is a native input, so a per-project value there gives the project its own
 // fingerprint and costs it a full native build instead of the shared pre-built shell.
-// Projects scaffolded before the move still carry the four keys in `extra`, so that stays
-// the fallback.
 const generated = generatedAnalytics as {
   ingestKey?: string;
   apiUrl?: string;
@@ -50,10 +54,11 @@ const newlyIngestKey = typeof analytics.ingestKey === 'string' ? analytics.inges
 const newlyApiUrl = typeof analytics.apiUrl === 'string' ? analytics.apiUrl : '';
 const newlyAnalyticsSampling = typeof analytics.sampling === 'number' ? analytics.sampling : undefined;
 
-// Expo's floating gear and developer menu belong to whoever is debugging Expo, not to
-// the person looking at their own app. See src/lib/dev-menu.ts for why this is JS and
-// not an app.json plugin option.
 hideExpoDeveloperUi();
+
+// The instrument has ONE identity — obsidian and gold, per the master document. The phone's
+// light mode is not a second product, so the app opts into its own theme before first paint.
+Uniwind.setTheme('dark');
 
 if (analytics.enabled !== false && newlyIngestKey && newlyApiUrl) {
   Newly.init({
@@ -63,32 +68,38 @@ if (analytics.enabled !== false && newlyIngestKey && newlyApiUrl) {
   });
 }
 
-// Color scheme is driven by app.json `userInterfaceStyle` (automatic / light / dark) —
-// set by the design system at lock time. Uniwind follows the system color scheme by
-// default (adaptive themes), so the HeroUI/Uniwind design tokens switch light/dark on
-// their own; we only mirror it into React Navigation's theme here.
-//
-// KeyboardProvider (react-native-keyboard-controller) is mounted once at the root so any
-// screen can use KeyboardAwareScrollView / keyboard hooks for proper form handling — this
-// is the keyboard library the design system mandates over RN's KeyboardAvoidingView. It is
-// pre-baked into the scaffold (along with MMKV for persistence and Skia for charts) so the
-// native module set is fixed up front and screen work hot-reloads without a native rebuild.
+/**
+ * The shell. The app has a native tab bar (three sections) AND pushed screens (module detail,
+ * terminal), and native tabs have no stack of their own — so the root is a headerless Stack:
+ * the tab group is one route in it, and every pushed screen draws its own back control.
+ *
+ * Until the boot plate has been entered once, the stack is not mounted at all: the plate needs
+ * the whole screen, and a JS overlay cannot cover the native tab bar underneath it. The flag is
+ * persisted, so this happens once per install.
+ */
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
+  const booted = useCoreStore((state) => state.booted);
+
+  // The device's own session, created once in the background: the chat talks to the model
+  // through the backend, which answers for a signed-in subject. Nothing is asked of the person.
+  useEffect(() => {
+    ensureSession().catch((error) => console.error('[session] unavailable', error));
+  }, []);
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <KeyboardProvider>
         <HeroUINativeProvider>
-          <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-            {/* ThemeSwitchHost is always mounted (zero cost when unused) so any theme
-                toggle switches via useThemeSwitch() and the circular reveal plays. */}
-            <ThemeSwitchHost>
-              {/* The scaffold boots straight into src/app/index.tsx (the Newly welcome
-                  screen), no tab bar. src/components/app-tabs.tsx is the NativeTabs
-                  reference: when the app has tab routes, render <AppTabs /> here
-                  instead of <Slot /> (explore.tsx is its second tab). */}
-              <Slot />
-            </ThemeSwitchHost>
+          <ThemeProvider value={DarkTheme}>
+            <SafeAreaListener
+              onChange={({ insets }) => {
+                Uniwind.updateInsets(insets);
+              }}>
+              <ThemeSwitchHost>
+                {booted ? <Stack screenOptions={{ headerShown: false }} /> : <BootScreen />}
+                <StatusBarScrim />
+              </ThemeSwitchHost>
+            </SafeAreaListener>
           </ThemeProvider>
         </HeroUINativeProvider>
       </KeyboardProvider>

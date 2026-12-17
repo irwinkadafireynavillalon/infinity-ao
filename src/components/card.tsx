@@ -2,6 +2,8 @@ import { Surface } from 'heroui-native';
 import { Children, type ReactNode } from 'react';
 import { View } from 'react-native';
 
+import { cn } from '@/lib/cn';
+
 type CardProps = {
   children: ReactNode;
   /** Render children as a divided list of rows (use with <ListRow>). Default: a padded
@@ -13,6 +15,12 @@ type CardProps = {
    *  inside the padded content area picks up mismatched corners (square-inside-rounded is
    *  the #1 slop tell). For a small INSET thumbnail next to text, use rounded-lg. */
   media?: ReactNode;
+  /** Extra classes for the card surface — layout only (flex-1, overflow-hidden, w-full).
+   *  Padding and radius stay the card's own, so they can't drift. */
+  className?: string;
+  /** Surface tone: default is the raised card, secondary/tertiary are filled insets for
+   *  recessed content (a console, a read-only block). */
+  variant?: 'default' | 'secondary' | 'tertiary';
 };
 
 /**
@@ -36,11 +44,11 @@ type CardProps = {
  *     <ListRow title="Deadlift" subtitle="130 kg × 5" onPress={…} />
  *   </Card>
  */
-export function Card({ children, list, media }: CardProps) {
+export function Card({ children, list, media, className, variant = 'default' }: CardProps) {
   if (list) {
     const items = Children.toArray(children).filter(Boolean);
     return (
-      <Surface className="rounded-2xl px-4 overflow-hidden">
+      <Surface variant={variant} className={cn("rounded-2xl px-4 overflow-hidden", className)}>
         {items.map((child, i) => (
           <View key={i}>
             {i > 0 ? <View className="h-px bg-border" /> : null}
@@ -52,11 +60,11 @@ export function Card({ children, list, media }: CardProps) {
   }
   if (media) {
     return (
-      <Surface className="rounded-2xl overflow-hidden">
+      <Surface variant={variant} className={cn("rounded-2xl overflow-hidden", className)}>
         {media}
         <View className="p-4 gap-3">{children}</View>
       </Surface>
     );
   }
-  return <Surface className="rounded-2xl p-4 gap-3">{children}</Surface>;
+  return <Surface variant={variant} className={cn("rounded-2xl p-4 gap-3", className)}>{children}</Surface>;
 }
